@@ -40,7 +40,6 @@ function Overview({data,onMap}:{data:DashboardSnapshot;onMap:()=>void}){
         <div className="scene-vignette"/>
         <div className="scene-tools tools-left">{([['routes','✈ 飞线'],['labels','◆ 航企'],['particles','● 扫描'],['autoRotate','↻ 自转'],['grid','▦ 网格'],['night','◐ 昼夜']] as [keyof GlobeLayers,string][]).map(([key,label])=><button key={key} className={layers[key]?'active':''} onClick={()=>toggle(key)}>{label}</button>)}</div>
         <div className="scene-tools tools-right">{([['grid','◉ 时区'],['clouds','☁ 云层'],['labels','Aa 注记'],['night','ϟ 光亮'],['particles','☆ 光环'],['routes','✦ 极标']] as [keyof GlobeLayers,string][]).map(([key,label])=><button key={`${key}-${label}`} className={layers[key]?'active':''} onClick={()=>toggle(key)}>{label}</button>)}</div>
-        <div className="city-tag tag-nw">乌鲁木齐</div><div className="city-tag tag-ne">哈尔滨</div><div className="city-tag tag-center">北京</div><div className="city-tag tag-east">东京</div><div className="city-tag tag-south">悉尼</div>
       </section>
       <aside className="right-column">
         <div className="kpi-strip">{data.kpis.map((item,index)=><div className="kpi-card" key={item.label}><i>{iconSet[index]}</i><span>{item.label}<b>{item.value}<small>{item.unit}</small></b></span></div>)}</div>
