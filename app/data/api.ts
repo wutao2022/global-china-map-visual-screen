@@ -1,10 +1,11 @@
-import { MOCK_DASHBOARD, REGION_METRICS } from './mock';
-import type { DashboardSnapshot, RegionMetric } from './types';
+import { CHINA_CITY_LABELS, MOCK_DASHBOARD, REGION_METRICS } from './mock';
+import type { CityLabelDatum, DashboardSnapshot, RegionMetric } from './types';
 
 export interface DashboardDataSource {
   getDashboard(): Promise<DashboardSnapshot>;
   getRegionGeoJson(adcode: number): Promise<unknown>;
   getRegionMetrics(adcode: number): Promise<RegionMetric[]>;
+  getCityLabels(): Promise<CityLabelDatum[]>;
   subscribeDashboard(listener: (snapshot: DashboardSnapshot) => void): () => void;
 }
 
@@ -25,6 +26,11 @@ class MockDashboardDataSource implements DashboardDataSource {
   async getRegionMetrics(adcode: number) {
     await new Promise((resolve) => setTimeout(resolve, 80));
     return REGION_METRICS[adcode] ?? [];
+  }
+
+  async getCityLabels() {
+    await new Promise((resolve)=>setTimeout(resolve,40));
+    return CHINA_CITY_LABELS.map((item)=>({...item}));
   }
 
   subscribeDashboard(listener: (snapshot: DashboardSnapshot) => void) {

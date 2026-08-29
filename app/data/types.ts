@@ -26,3 +26,10 @@ export type RegionMetric = {
   coordinate: [number, number];
   value: number;
 };
+
+export type CityLabelDatum = {
+  adcode: number;
+  name: string;
+  priority: 1 | 2;
+  tone?: 'normal' | 'focus';
+};

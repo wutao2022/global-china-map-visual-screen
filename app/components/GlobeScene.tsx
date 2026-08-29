@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { dataSource } from '../data/api';
 
 type GlobeLayers = { routes: boolean; particles: boolean; labels: boolean; autoRotate: boolean; grid: boolean; clouds: boolean; night: boolean };
 
@@ -15,14 +16,6 @@ const CITIES: Record<string, [number, number]> = {
 };
 
 const ROUTES: [string,string][] = [['北京','上海'],['北京','广州'],['北京','东京'],['北京','首尔'],['上海','新加坡'],['广州','悉尼'],['北京','伦敦'],['北京','莫斯科'],['上海','纽约'],['上海','洛杉矶'],['上海','温哥华'],['广州','迪拜'],['广州','孟买'],['乌鲁木齐','伦敦'],['成都','新加坡'],['成都','巴黎'],['北京','开普敦'],['广州','圣保罗']];
-
-const CHINA_CAPITALS:{name:string;coordinate:[number,number];major?:boolean}[]=[
-  {name:'北京',coordinate:[116.4074,39.9042],major:true},{name:'天津',coordinate:[117.2009,39.0842]},{name:'上海',coordinate:[121.4737,31.2304],major:true},{name:'重庆',coordinate:[106.5516,29.563],major:true},
-  {name:'石家庄',coordinate:[114.5149,38.0428]},{name:'太原',coordinate:[112.5492,37.857]},{name:'呼和浩特',coordinate:[111.7492,40.8426]},{name:'沈阳',coordinate:[123.4315,41.8057]},{name:'长春',coordinate:[125.3235,43.8171]},{name:'哈尔滨',coordinate:[126.6424,45.7569],major:true},
-  {name:'南京',coordinate:[118.7969,32.0603],major:true},{name:'杭州',coordinate:[120.1551,30.2741]},{name:'合肥',coordinate:[117.2272,31.8206]},{name:'福州',coordinate:[119.2965,26.0745]},{name:'南昌',coordinate:[115.8582,28.6829]},{name:'济南',coordinate:[117.1201,36.6512]},{name:'郑州',coordinate:[113.6254,34.7466]},{name:'武汉',coordinate:[114.3054,30.5931],major:true},
-  {name:'长沙',coordinate:[112.9388,28.2282]},{name:'广州',coordinate:[113.2644,23.1291],major:true},{name:'南宁',coordinate:[108.3669,22.817]},{name:'海口',coordinate:[110.1983,20.044]},{name:'成都',coordinate:[104.0665,30.5723],major:true},{name:'贵阳',coordinate:[106.6302,26.647]},{name:'昆明',coordinate:[102.8329,24.8801]},{name:'拉萨',coordinate:[91.1409,29.6456],major:true},
-  {name:'西安',coordinate:[108.9398,34.3416],major:true},{name:'兰州',coordinate:[103.8343,36.0611]},{name:'西宁',coordinate:[101.7782,36.6171]},{name:'银川',coordinate:[106.2309,38.4872]},{name:'乌鲁木齐',coordinate:[87.6168,43.8256],major:true},{name:'台北',coordinate:[121.5654,25.033]},{name:'香港',coordinate:[114.1694,22.3193]},{name:'澳门',coordinate:[113.5439,22.1987]},
-];
 
 function pointOnSphere([lng, lat]: [number, number], radius = 1.01) {
   const phi = (90 - lat) * Math.PI / 180;
@@ -45,8 +38,7 @@ function makeCloudTexture() {
 
 function makeCityLabel(name:string,highlight=false){
   const canvas=document.createElement('canvas');canvas.width=256;canvas.height=88;const context=canvas.getContext('2d')!;
-  context.fillStyle=highlight?'rgba(174,62,42,.88)':'rgba(7,47,85,.86)';context.strokeStyle=highlight?'#ff936f':'#4fcfff';context.lineWidth=2;context.fillRect(30,13,196,62);context.strokeRect(30,13,196,62);
-  context.font='600 30px "Microsoft YaHei",sans-serif';context.textAlign='center';context.textBaseline='middle';context.fillStyle=highlight?'#ffe4d6':'#c6f4ff';context.shadowColor=highlight?'#ff6f47':'#38cfff';context.shadowBlur=9;context.fillText(name,128,45);
+  context.font='600 40px "Microsoft YaHei",sans-serif';context.textAlign='center';context.textBaseline='middle';context.lineJoin='round';context.lineWidth=8;context.strokeStyle=highlight?'rgba(83,25,18,.82)':'rgba(2,29,55,.88)';context.shadowColor=highlight?'#ff6a45':'#27cfff';context.shadowBlur=11;context.strokeText(name,128,45);context.fillStyle=highlight?'#ffb199':'#c8f7ff';context.fillText(name,128,45);
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false,depthTest:true}));sprite.renderOrder=20;return sprite;
 }
 
@@ -58,6 +50,7 @@ export function GlobeScene({ layers }: { layers: GlobeLayers }) {
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
+    let disposed=false;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
     // Match the reference wallboard framing: the globe sits lower and leaves
@@ -91,7 +84,9 @@ export function GlobeScene({ layers }: { layers: GlobeLayers }) {
     globe.add(cloudLayer);
 
     const chinaGroup = new THREE.Group(); globe.add(chinaGroup);
-    fetch('/maps/100000.json').then((r) => r.json()).then((geo) => {
+    const cityLabelGroup=new THREE.Group();globe.add(cityLabelGroup);const cityLabels:{sprite:THREE.Sprite;major:boolean;width:number;height:number}[]=[];
+    Promise.all([fetch('/maps/100000.json').then((r)=>r.json()),dataSource.getCityLabels()]).then(([geo,labelData]) => {
+      if(disposed)return;
       const canvas = document.createElement('canvas'); canvas.width = 2048; canvas.height = 1024;
       const context = canvas.getContext('2d')!;
       context.strokeStyle = 'rgba(117, 238, 255, .93)'; context.lineWidth = 1.75;
@@ -114,6 +109,8 @@ export function GlobeScene({ layers }: { layers: GlobeLayers }) {
       const chinaTexture = new THREE.CanvasTexture(canvas); chinaTexture.colorSpace = THREE.SRGBColorSpace;
       const chinaSurface = new THREE.Mesh(new THREE.SphereGeometry(1.019,128,128),new THREE.MeshBasicMaterial({map:chinaTexture,transparent:true,opacity:.96,depthWrite:false}));
       chinaGroup.add(chinaSurface);
+      const featureByCode=new Map<number,{properties:{center?:[number,number];centroid?:[number,number]}}>((geo.features??[]).map((feature:{properties:{adcode:number;center?:[number,number];centroid?:[number,number]}})=>[Number(feature.properties.adcode),feature]));
+      labelData.forEach((item)=>{const feature=featureByCode.get(item.adcode);const coordinate=feature?.properties.center??feature?.properties.centroid;if(!coordinate)return;const major=item.priority===1;const dot=new THREE.Mesh(new THREE.SphereGeometry(major ? .012 : .008,8,8),new THREE.MeshBasicMaterial({color:item.tone==='focus'?0xff6b49:0x8aefff,transparent:true,opacity:.9}));dot.position.copy(pointOnSphere(coordinate,1.039));cityLabelGroup.add(dot);const sprite=makeCityLabel(item.name,item.tone==='focus');sprite.position.copy(pointOnSphere(coordinate,1.06));const width=major ? .3 : .24,height=major ? .103 : .083;sprite.scale.set(width,height,1);cityLabelGroup.add(sprite);cityLabels.push({sprite,major,width,height});});
     }).catch(() => undefined);
 
     const routeGroup = new THREE.Group(); globe.add(routeGroup);
@@ -150,12 +147,6 @@ export function GlobeScene({ layers }: { layers: GlobeLayers }) {
       const halo = new THREE.Mesh(new THREE.RingGeometry(.025,.043,24), new THREE.MeshBasicMaterial({ color:0x56e8ff,transparent:true,opacity:.6,side:THREE.DoubleSide,blending:THREE.AdditiveBlending }));
       halo.position.copy(dot.position); halo.lookAt(0,0,0); cityGroup.add(halo);halos.push(halo);
     }
-    const cityLabels:{sprite:THREE.Sprite;major:boolean;width:number;height:number}[]=[];
-    CHINA_CAPITALS.forEach(({name,coordinate,major=false})=>{
-      if(!CITIES[name]){const dot=new THREE.Mesh(new THREE.SphereGeometry(.009,8,8),new THREE.MeshBasicMaterial({color:0x8aefff,transparent:true,opacity:.8}));dot.position.copy(pointOnSphere(coordinate,1.037));cityGroup.add(dot);}
-      const sprite=makeCityLabel(name,name==='北京');sprite.position.copy(pointOnSphere(coordinate,1.06));const width=major ? .28 : .21,height=major ? .096 : .072;sprite.scale.set(width,height,1);cityGroup.add(sprite);cityLabels.push({sprite,major,width,height});
-    });
-
     const grid = new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.SphereGeometry(1.012, 24, 16)), new THREE.LineBasicMaterial({ color:0x62d8ff,transparent:true,opacity:.08 }));
     globe.add(grid);
     const particleCount = 900;
@@ -174,17 +165,17 @@ export function GlobeScene({ layers }: { layers: GlobeLayers }) {
     const animate = () => {
       animationId = requestAnimationFrame(animate); const elapsed = (performance.now() - startedAt) / 1000;
       controls.autoRotate = layerRef.current.autoRotate&&!interacting; controls.update();
-      routeGroup.visible = layerRef.current.routes; particles.visible = layerRef.current.particles; cityGroup.visible = layerRef.current.labels; grid.visible = layerRef.current.grid;
+      routeGroup.visible = layerRef.current.routes; particles.visible = layerRef.current.particles; cityGroup.visible = layerRef.current.labels;cityLabelGroup.visible=layerRef.current.labels; grid.visible = layerRef.current.grid;
       cloudLayer.visible=layerRef.current.clouds;cloudLayer.rotation.y=elapsed*.004;orbitGroup.visible=layerRef.current.routes;orbitGroup.rotation.y=Math.sin(elapsed*.045)*.025;
       globe.rotation.y = Math.PI + (layerRef.current.autoRotate?Math.sin(elapsed * .065) * .055:0); particles.rotation.y -= .00012;
       movers.forEach(({mesh,curve,offset},index) => {mesh.position.copy(curve.getPoint((elapsed * .105 + offset) % 1));const pulse=.8+Math.sin(elapsed*4+index)*.35;mesh.scale.setScalar(pulse);});
       halos.forEach((halo,index)=>{const pulse=1+Math.sin(elapsed*2.4+index*.7)*.25;halo.scale.setScalar(pulse);(halo.material as THREE.MeshBasicMaterial).opacity=.42+Math.sin(elapsed*2.4+index*.7)*.2;});
-      const cameraDistance=camera.position.distanceTo(controls.target);const showAllCities=cameraDistance<2.72;const labelScale=Math.max(.36,Math.min(1,cameraDistance/3.55));cityLabels.forEach((label)=>{label.sprite.visible=layerRef.current.labels&&(label.major||showAllCities);label.sprite.scale.set(label.width*labelScale,label.height*labelScale,1);});
+      const cameraDistance=camera.position.distanceTo(controls.target);const showAllCities=cameraDistance<2.3;const labelScale=Math.max(.36,Math.min(1,cameraDistance/3.55));cityLabels.forEach((label)=>{label.sprite.visible=label.major||showAllCities;label.sprite.scale.set(label.width*labelScale,label.height*labelScale,1);});
       atmosphere.material.opacity = layerRef.current.night ? .18 : .1;
       renderer.render(scene,camera);
     };
     animate();
-    return () => { cancelAnimationFrame(animationId); observer.disconnect();controls.removeEventListener('start',startInteraction);controls.removeEventListener('end',endInteraction); controls.dispose(); renderer.dispose(); renderer.domElement.remove(); scene.traverse((object) => { const candidate = object as THREE.Mesh; candidate.geometry?.dispose?.(); if (Array.isArray(candidate.material)) candidate.material.forEach((m) => m.dispose()); else candidate.material?.dispose?.(); }); };
+    return () => { disposed=true;cancelAnimationFrame(animationId); observer.disconnect();controls.removeEventListener('start',startInteraction);controls.removeEventListener('end',endInteraction); controls.dispose(); renderer.dispose(); renderer.domElement.remove(); scene.traverse((object) => { const candidate = object as THREE.Mesh; candidate.geometry?.dispose?.(); if (Array.isArray(candidate.material)) candidate.material.forEach((m) => m.dispose()); else candidate.material?.dispose?.(); }); };
   }, []);
   return <div ref={hostRef} className="three-host globe-host" aria-label="可交互三维地球" />;
 }

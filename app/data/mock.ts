@@ -1,4 +1,13 @@
-import type { DashboardSnapshot, RegionMetric } from './types';
+import type { CityLabelDatum, DashboardSnapshot, RegionMetric } from './types';
+
+export const CHINA_CITY_LABELS: CityLabelDatum[] = [
+  [110000,'北京',1,'focus'],[120000,'天津',2],[130000,'石家庄',2],[140000,'太原',2],[150000,'呼和浩特',2],
+  [210000,'沈阳',2],[220000,'长春',2],[230000,'哈尔滨',1],[310000,'上海',2],[320000,'南京',2],[330000,'杭州',2],
+  [340000,'合肥',2],[350000,'福州',2],[360000,'南昌',2],[370000,'济南',2],[410000,'郑州',2],[420000,'武汉',1],
+  [430000,'长沙',2],[440000,'广州',1],[450000,'南宁',2],[460000,'海口',2],[500000,'重庆',2],[510000,'成都',1],
+  [520000,'贵阳',2],[530000,'昆明',2],[540000,'拉萨',1],[610000,'西安',1],[620000,'兰州',2],[630000,'西宁',2],
+  [640000,'银川',2],[650000,'乌鲁木齐',1],[710000,'台北',2],[810000,'香港',2],[820000,'澳门',2],
+].map(([adcode,name,priority,tone])=>({adcode:Number(adcode),name:String(name),priority:Number(priority) as 1|2,tone:tone as CityLabelDatum['tone']}));
 
 export const MOCK_DASHBOARD: DashboardSnapshot = {
   generatedAt: '2026-08-29 17:26:40',
