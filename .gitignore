@@ -36,3 +36,10 @@ next-env.d.ts
 /.wrangler/
 /outputs/
 /work/
+
+# local Codex/dev logs
+.codex-dev.*.log
+
+# Promotional article exports are distributed separately from source code
+/public/wechat-assets/
+/public/微信公众号一键复制版*.html

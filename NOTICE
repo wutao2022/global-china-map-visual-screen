@@ -1,0 +1,12 @@
+Global China Map Visual Screen
+Copyright 2026 Global China Map Visual Screen contributors
+
+This product includes software developed by third-party open-source projects,
+including React, Three.js, ECharts, Next.js, Vite and related dependencies.
+Those components remain subject to their respective licenses.
+
+Map boundaries, geographic labels and texture assets in this repository are
+provided for visualization and technical demonstration only. They are not an
+authoritative source for surveying, navigation or administrative boundaries.
+Downstream users are responsible for verifying data provenance, licensing and
+regional compliance before production use.
